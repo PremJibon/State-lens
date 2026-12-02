@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "reactflow/dist/style.css";
 import "./globals.css";
@@ -13,28 +13,83 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#090d16" },
+  ],
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://statelens.app'),
-  title: "State Lens — Interactive State Machine Visualizer & Simulator",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://statelens.app"),
+  title: {
+    default: "State Lens — Interactive Finite State Machine Visualizer & Simulator",
+    template: "%s | State Lens",
+  },
   description:
-    "Design, simulate, validate, and export finite state machines. A developer tool for visually understanding state management.",
+    "Visually design, simulate, validate, and export finite state machines. Step through transitions, catch dead-ends and unreachable states, and export to JSON, Mermaid, or XState v5.",
+  applicationName: "State Lens",
+  keywords: [
+    "finite state machine",
+    "state machine visualizer",
+    "state machine simulator",
+    "statechart studio",
+    "xstate v5 export",
+    "mermaid state diagram",
+    "workflow visualizer",
+    "developer tool",
+  ],
+  authors: [{ name: "State Lens" }],
+  creator: "State Lens",
+  publisher: "State Lens",
+  category: "DeveloperApplication",
+  alternates: {
+    canonical: "/",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
   openGraph: {
-    title: "State Lens — Interactive State Machine Visualizer & Simulator",
+    title: "State Lens — Interactive Finite State Machine Visualizer & Simulator",
     description:
-      "Design, simulate, validate, and export finite state machines. A developer tool for visually understanding state management.",
+      "Visually design, simulate, validate, and export finite state machines. Step through transitions, catch dead-ends, and export to JSON, Mermaid, or XState v5.",
+    url: "/",
     type: "website",
     siteName: "State Lens",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    locale: "en_US",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "State Lens — Visual Finite State Machine Designer & Simulator",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "State Lens — Interactive State Machine Visualizer & Simulator",
+    title: "State Lens — Interactive Finite State Machine Visualizer & Simulator",
     description:
-      "Design, simulate, validate, and export finite state machines. A developer tool for visually understanding state management.",
-    images: ["/og-image.png"],
+      "Visually design, simulate, validate, and export finite state machines with live validation and JSON/Mermaid/XState export.",
+    images: ["/og-image.jpg"],
   },
-  robots: { index: true, follow: true },
-  other: { charset: "utf-8" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

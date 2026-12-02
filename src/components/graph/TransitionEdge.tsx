@@ -72,7 +72,7 @@ function computeEdgeGeometry(
     const dist = Math.hypot(dx, dy) || 1;
     const nx = -dy / dist;
     const ny = dx / dist;
-    const offset = 36;
+    const offset = 46;
     const ctrlX = (sourceX + targetX) / 2 + nx * offset;
     const ctrlY = (sourceY + targetY) / 2 + ny * offset;
     const path = `M ${sourceX} ${sourceY} Q ${ctrlX} ${ctrlY} ${targetX} ${targetY}`;
@@ -91,7 +91,7 @@ function computeEdgeGeometry(
 
   if (targetX < sourceX - 40 && Math.abs(targetY - sourceY) < 90) {
     const dx = Math.abs(targetX - sourceX);
-    const arcDrop = Math.min(140, Math.max(64, dx * 0.18));
+    const arcDrop = Math.min(240, Math.max(120, dx * 0.2));
     const midX = (sourceX + targetX) / 2;
     const midY = Math.max(sourceY, targetY) + arcDrop;
     const c1x = sourceX + 60;

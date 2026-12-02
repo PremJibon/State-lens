@@ -151,7 +151,7 @@ export default function Shell({
           </main>
 
           {footerPanel != null ? (
-            <div className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="shrink-0 max-h-[32dvh] overflow-y-auto border-t border-[var(--color-border)] bg-[var(--color-surface)]">
               {footerPanel}
             </div>
           ) : null}

@@ -20,8 +20,12 @@ Last updated: 2026-12-02T22:50:00Z
 
 ## Current state
 
-- Phase 7 complete and visually verified in live Chromium (`1280x800` and `1280x600`, light & dark modes, 0 console errors): non-overlapping flex header (`FSM Studio` clarity badge), tabbed `Studio` | `Code & JSON` sidebar (Step/Reset above transitions), first-visit `Auth & MFA Flow` starter template, unclipped `EmptyState`, curved feedback edges, dark-themed MiniMap, `npm test` (43/43), `npm run lint` (0 errors), `npm run build` (0 errors, 0 CSS warnings).
-- Ready for / pushed to `main` for Vercel auto-deploy.
+- Phase 8 complete and verified across desktop (`1280x800`) and mobile (`375x812`), light & dark modes, 0 console errors:
+  - Branded Open Graph image (`public/og-image.jpg`), vector SVG favicon (`src/app/icon.svg`), full SEO metadata + viewport themeColor (`src/app/layout.tsx`), and updated `public/sitemap.xml`.
+  - n8n-smooth Spatial Canvas (`snapToGrid`, `ConnectionLineType.Bezier` connection line, `deleteKeyCode={null}`, compact scrollable HUD, `MiniMap` hidden on mobile, bottom hint clear of MiniMap).
+  - Zero-overlap mobile (`375px`) header & drawer, zero edge-label overlaps on `Auth & MFA Flow`, `Step`/`Reset` always visible above transitions.
+  - `npm test` (43/43), `npm run lint` (0 errors), `npm run build` (0 errors, 0 CSS warnings).
+- Pushed to `main` for Vercel auto-deploy.
 
 ## Next session starts with
 

@@ -184,8 +184,8 @@ export default function Header({
         : 'border-[var(--color-state-initial-accent)] bg-[var(--color-state-initial)] text-[var(--color-success)]';
 
   return (
-    <header className="relative z-40 shrink-0 h-[var(--size-header-height)] bg-[var(--color-surface-glass)] backdrop-blur-md border-b border-[var(--color-border)] shadow-[var(--shadow-sm)] flex items-center justify-between gap-2 px-3 sm:px-4">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="relative z-40 shrink-0 h-[var(--size-header-height)] bg-[var(--color-surface-glass)] backdrop-blur-md border-b border-[var(--color-border)] shadow-[var(--shadow-sm)] flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
         {onMenuToggle ? (
           <button
             type="button"
@@ -199,10 +199,10 @@ export default function Header({
           </button>
         ) : null}
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <BrandMark />
           <div className="flex items-baseline gap-2">
-            <h1 className="font-bold text-[var(--font-size-body-lg)] tracking-tight text-[var(--color-text-primary)] whitespace-nowrap">
+            <h1 className="font-bold text-[var(--font-size-body)] sm:text-[var(--font-size-body-lg)] tracking-tight text-[var(--color-text-primary)] whitespace-nowrap">
               State Lens
             </h1>
             <span className="hidden lg:inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[var(--font-size-caption)] font-medium text-[var(--color-text-muted)]">
@@ -213,10 +213,10 @@ export default function Header({
 
         <span
           aria-hidden="true"
-          className="h-6 w-px bg-[var(--color-border-strong)] shrink-0"
+          className="hidden sm:block h-6 w-px bg-[var(--color-border-strong)] shrink-0"
         />
 
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="hidden sm:flex items-center gap-1.5 min-w-0">
           {isEditingName ? (
             <input
               ref={nameInputRef}
@@ -373,13 +373,13 @@ export default function Header({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {onOpenExamples ? (
           <button
             type="button"
             onClick={onOpenExamples}
             aria-label="Open example templates"
-            className={`h-11 px-3 rounded-[var(--radius-md)] inline-flex items-center gap-2 border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] shadow-[var(--shadow-sm)] hover:border-[var(--color-accent-primary)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent-primary)] text-[var(--font-size-body-sm)] font-medium transition-colors motion-reduce:transition-none cursor-pointer ${focusRingClass}`}
+            className={`h-11 w-11 sm:w-auto sm:px-3 rounded-[var(--radius-md)] inline-flex items-center justify-center gap-2 border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] shadow-[var(--shadow-sm)] hover:border-[var(--color-accent-primary)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent-primary)] text-[var(--font-size-body-sm)] font-medium transition-colors motion-reduce:transition-none cursor-pointer ${focusRingClass}`}
           >
             <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path

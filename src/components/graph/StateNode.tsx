@@ -156,6 +156,7 @@ export function StateNode({
         rounded-[var(--radius-lg)] border-solid
         ${surfaceClass} ${borderClass} ${shadowClass}
         transition-[box-shadow,border-color,background-color] duration-200 motion-reduce:transition-none
+        hover:border-[var(--color-accent-primary)] hover:shadow-[var(--shadow-md)]
         cursor-pointer select-none
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
         focus-visible:ring-[var(--color-accent-primary)] ring-offset-[var(--color-background)]
@@ -165,13 +166,13 @@ export function StateNode({
         type="target"
         position={Position.Left}
         aria-label={`Incoming connection to ${label || id}`}
-        className="!h-3 !w-3 !border-2 !border-[var(--color-surface-elevated)] !bg-[var(--color-accent-primary)]"
+        className="!h-3.5 !w-3.5 !border-2 !border-[var(--color-surface-elevated)] !bg-[var(--color-accent-primary)] transition-transform hover:!scale-125 motion-reduce:transition-none"
       />
       <Handle
         type="source"
         position={Position.Right}
         aria-label={`Outgoing connection from ${label || id}`}
-        className="!h-3 !w-3 !border-2 !border-[var(--color-surface-elevated)] !bg-[var(--color-accent-primary)]"
+        className="!h-3.5 !w-3.5 !border-2 !border-[var(--color-surface-elevated)] !bg-[var(--color-accent-primary)] transition-transform hover:!scale-125 motion-reduce:transition-none"
       />
 
       <div className="flex items-center justify-between gap-[var(--space-1)] min-h-5">

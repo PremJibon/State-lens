@@ -47,9 +47,9 @@ export const EXAMPLE_PRESETS: ExamplePreset[] = [
       updatedAt: PRESET_TIMESTAMP,
       states: [
         { id: 'logged_out', label: 'Logged Out', x: 60, y: 190, isInitial: true, isFinal: false },
-        { id: 'authenticating', label: 'Authenticating', x: 460, y: 190, isInitial: false, isFinal: false },
-        { id: 'mfa_required', label: 'MFA Required', x: 860, y: 50, isInitial: false, isFinal: false },
-        { id: 'auth_failed', label: 'Auth Failed', x: 860, y: 350, isInitial: false, isFinal: false },
+        { id: 'authenticating', label: 'Authenticating', x: 420, y: 190, isInitial: false, isFinal: false },
+        { id: 'mfa_required', label: 'MFA Required', x: 740, y: 40, isInitial: false, isFinal: false },
+        { id: 'auth_failed', label: 'Auth Failed', x: 740, y: 370, isInitial: false, isFinal: false },
         { id: 'authenticated', label: 'Authenticated', x: 1260, y: 190, isInitial: false, isFinal: true },
       ],
       transitions: [

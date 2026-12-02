@@ -14,6 +14,7 @@ import type {
 import {
   Background,
   BackgroundVariant,
+  ConnectionLineType,
   Controls,
   MiniMap,
   ReactFlow,
@@ -349,12 +350,12 @@ function CanvasInner({
           <div
             role="toolbar"
             aria-label="Canvas quick actions"
-            className="absolute top-3 left-3 right-3 sm:right-auto z-10 flex flex-wrap items-center gap-1.5 rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md p-1.5 shadow-[var(--shadow-md)]"
+            className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] z-10 flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md p-1.5 shadow-[var(--shadow-md)]"
           >
             <button
               type="button"
               onClick={() => onRequestAddState()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] text-[var(--background)] min-h-11 px-3.5 text-[var(--font-size-body-sm)] font-medium transition-colors cursor-pointer hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-surface-elevated)] focus-visible:ring-[var(--color-accent-primary)]"
+              className="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] text-[var(--background)] min-h-11 px-3.5 text-[var(--font-size-body-sm)] font-medium transition-colors cursor-pointer hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-surface-elevated)] focus-visible:ring-[var(--color-accent-primary)]"
             >
               + Add State
             </button>
@@ -364,7 +365,7 @@ function CanvasInner({
                 type="button"
                 onClick={onAutoLayout}
                 aria-label="Auto layout states"
-                className={hudButtonBase}
+                className={`${hudButtonBase} shrink-0 whitespace-nowrap`}
               >
                 Auto-Layout
               </button>
@@ -372,21 +373,21 @@ function CanvasInner({
 
             <button
               type="button"
-              onClick={() => fitView({ padding: 0.2, duration: 250 })}
+              onClick={() => fitView({ padding: 0.22, duration: 250 })}
               aria-label="Fit graph to view"
-              className={hudButtonBase}
+              className={`${hudButtonBase} shrink-0 whitespace-nowrap`}
             >
               Fit View
             </button>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={undo}
                 disabled={!canUndo}
                 aria-label="Undo last change"
                 title="Undo (Ctrl+Z)"
-                className={hudButtonBase}
+                className={`${hudButtonBase} whitespace-nowrap`}
               >
                 Undo
               </button>
@@ -396,14 +397,14 @@ function CanvasInner({
                 disabled={!canRedo}
                 aria-label="Redo last change"
                 title="Redo (Ctrl+Y)"
-                className={hudButtonBase}
+                className={`${hudButtonBase} whitespace-nowrap`}
               >
                 Redo
               </button>
             </div>
           </div>
 
-          <div className="hidden lg:flex pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-10 items-center gap-2 whitespace-nowrap rounded-[var(--radius-full)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md px-3.5 py-1.5 text-[var(--font-size-caption)] text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)]">
+          <div className="hidden xl:flex pointer-events-none absolute bottom-3 left-14 z-10 items-center gap-2 whitespace-nowrap rounded-[var(--radius-full)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md px-3.5 py-1.5 text-[var(--font-size-caption)] text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)]">
             <span>Double-click canvas to add</span>
             <span aria-hidden="true" className="text-[var(--color-border-strong)]">·</span>
             <span>Drag handles to connect</span>
@@ -421,8 +422,13 @@ function CanvasInner({
             onNodeClick={onNodeClick}
             onEdgeClick={onEdgeClick}
             onPaneClick={onPaneClick}
+            snapToGrid
+            snapGrid={[16, 16]}
+            deleteKeyCode={null}
+            connectionLineType={ConnectionLineType.Bezier}
+            connectionLineStyle={{ stroke: 'var(--color-accent-primary)', strokeWidth: 2.5 }}
             fitView
-            fitViewOptions={{ padding: 0.2 }}
+            fitViewOptions={{ padding: 0.22 }}
           >
             <Controls position="bottom-left" />
             <Background
@@ -435,6 +441,7 @@ function CanvasInner({
               pannable
               zoomable
               position="bottom-right"
+              className="!hidden md:!block"
               nodeColor="var(--color-accent-primary)"
               maskColor="var(--color-surface-glass)"
             />
