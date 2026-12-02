@@ -1,15 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type {
   Connection,
   Edge,
   EdgeTypes,
   Node,
+  NodeDragHandler,
   NodeTypes,
   OnConnect,
-  OnNodesChange,
 } from 'reactflow';
 import {
   Background,
@@ -19,6 +19,7 @@ import {
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
+  useNodesState,
   useReactFlow,
 } from 'reactflow';
 import EmptyState from '@/components/empty-state/EmptyState';
@@ -123,7 +124,7 @@ function CanvasInner({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const lastHandledFocusNonceRef = useRef<number | null>(null);
   const machineRef = useRef<StateMachine>(machine);
-  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [nodes, setNodes, onNodesChange] = useNodesState<StateNodeData>([]);
 
   useEffect(() => {
     machineRef.current = machine;
@@ -177,40 +178,15 @@ function CanvasInner({
     [onSelect],
   );
 
-  const onNodesChange: OnNodesChange = useCallback(
-    (changes) => {
-      const activeDragUpdates: Record<string, { x: number; y: number }> = {};
-      const endedDragIds = new Set<string>();
-      const committedPositions = new Map<string, { x: number; y: number }>();
-
-      for (const change of changes) {
-        if (change.type !== 'position' || !change.position) continue;
-        if (change.dragging) {
-          activeDragUpdates[change.id] = change.position;
-        } else {
-          endedDragIds.add(change.id);
-          committedPositions.set(change.id, change.position);
-        }
-      }
-
-      if (Object.keys(activeDragUpdates).length > 0 || endedDragIds.size > 0) {
-        setDragPositions((prev) => {
-          const next = { ...prev, ...activeDragUpdates };
-          for (const endedId of endedDragIds) {
-            delete next[endedId];
-          }
-          return next;
-        });
-      }
-
-      if (committedPositions.size === 0) return;
-
+  const onNodeDragStop: NodeDragHandler = useCallback(
+    (_event, draggedNode) => {
       onMachineChange((current) => ({
         ...current,
-        states: current.states.map((state) => {
-          const nextPos = committedPositions.get(state.id);
-          return nextPos ? { ...state, x: nextPos.x, y: nextPos.y } : state;
-        }),
+        states: current.states.map((state) =>
+          state.id === draggedNode.id
+            ? { ...state, x: draggedNode.position.x, y: draggedNode.position.y }
+            : state,
+        ),
         updatedAt: Date.now(),
       }));
     },
@@ -275,30 +251,43 @@ function CanvasInner({
     [onRequestAddState, screenToFlowPosition],
   );
 
-  const nodes = useMemo<Node<StateNodeData>[]>(
-    () =>
-      machine.states.map((state) => {
-        const dragPos = dragPositions[state.id];
-        const positionedState = dragPos ? { ...state, x: dragPos.x, y: dragPos.y } : state;
-        return stateToNode(
-          positionedState,
-          currentStateId,
-          selectedId,
-          issueMap?.[state.id],
-          handleRenameNode,
-          handleSelectNodeById,
-        );
-      }),
-    [
-      currentStateId,
-      dragPositions,
-      handleRenameNode,
-      handleSelectNodeById,
-      issueMap,
-      machine.states,
-      selectedId,
-    ],
-  );
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setNodes((prev) => {
+        const prevById = new Map(prev.map((node) => [node.id, node]));
+        return machine.states.map((state) => {
+          const existing = prevById.get(state.id);
+          const nextNode = stateToNode(
+            state,
+            currentStateId,
+            selectedId,
+            issueMap?.[state.id],
+            handleRenameNode,
+            handleSelectNodeById,
+          );
+          if (!existing) return nextNode;
+          return {
+            ...existing,
+            ...nextNode,
+            position: existing.dragging ? existing.position : nextNode.position,
+          };
+        });
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    currentStateId,
+    handleRenameNode,
+    handleSelectNodeById,
+    issueMap,
+    machine.states,
+    selectedId,
+    setNodes,
+  ]);
 
   const edges = useMemo<Edge<TransitionEdgeData>[]>(() => {
     const pairCounts = new Set(
@@ -418,6 +407,7 @@ function CanvasInner({
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             onNodesChange={onNodesChange}
+            onNodeDragStop={onNodeDragStop}
             onConnect={onConnect}
             onNodeClick={onNodeClick}
             onEdgeClick={onEdgeClick}
