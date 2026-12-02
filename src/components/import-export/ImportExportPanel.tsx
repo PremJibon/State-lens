@@ -30,7 +30,7 @@ const secondaryButtonLabel = `${buttonBase} border-[var(--color-border-strong)] 
 export function ImportExportPanel({ machine, onSave }: ImportExportPanelProps): ReactElement {
   const [activeTab, setActiveTab] = useState<ExportFormatTab>('json');
   const [importError, setImportError] = useState<string | null>(null);
-  const [copiedFormat, setCopiedFormat] = useState<'mermaid' | 'xstate' | null>(null);
+  const [copiedFormat, setCopiedFormat] = useState<'json' | 'mermaid' | 'xstate' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -42,6 +42,7 @@ export function ImportExportPanel({ machine, onSave }: ImportExportPanelProps): 
     };
   }, []);
 
+  const jsonCode = useMemo<string>(() => JSON.stringify(machine, null, 2), [machine]);
   const mermaidCode = useMemo<string>(() => exportToMermaid(machine), [machine]);
   const xstateCode = useMemo<string>(() => exportToXState(machine), [machine]);
 
@@ -96,7 +97,7 @@ export function ImportExportPanel({ machine, onSave }: ImportExportPanelProps): 
   }, []);
 
   const handleCopy = useCallback(
-    async (text: string, format: 'mermaid' | 'xstate'): Promise<void> => {
+    async (text: string, format: 'json' | 'mermaid' | 'xstate'): Promise<void> => {
       try {
         if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(text);
@@ -198,6 +199,22 @@ export function ImportExportPanel({ machine, onSave }: ImportExportPanelProps): 
               Import JSON
             </label>
           </div>
+
+          <pre
+            aria-label="JSON export preview"
+            className="max-h-52 overflow-auto rounded-[var(--radius-md)] border border-solid border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-3)] font-mono text-[var(--font-size-caption)] text-[var(--color-text-primary)] whitespace-pre"
+          >
+            <code>{jsonCode}</code>
+          </pre>
+          <button
+            type="button"
+            className={secondaryButtonLabel}
+            onClick={() => {
+              void handleCopy(jsonCode, 'json');
+            }}
+          >
+            {copiedFormat === 'json' ? 'Copied!' : 'Copy JSON'}
+          </button>
 
           {importError !== null && (
             <div

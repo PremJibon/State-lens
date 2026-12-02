@@ -1,9 +1,9 @@
 import { StateMachine } from './state-machine';
 
-const ORIGIN_X = 80;
+const ORIGIN_X = 60;
 const ORIGIN_Y = 80;
-const LAYOUT_COL_GAP = 280;
-const LAYOUT_ROW_GAP = 130;
+const LAYOUT_COL_GAP = 340;
+const LAYOUT_ROW_GAP = 150;
 
 const SLOT_COL_STEP = 260;
 const SLOT_ROW_STEP = 120;

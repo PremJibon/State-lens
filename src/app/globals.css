@@ -3,6 +3,7 @@
 @source not "../../.agents";
 
 :root {
+  color-scheme: light;
   --background: #f8fafc;
   --foreground: #0f172a;
 
@@ -74,7 +75,7 @@
   --shadow-glow: 0 0 0 3px rgb(124 58 237 / 0.18), 0 8px 20px -4px rgb(124 58 237 / 0.22);
 
   /* Component sizing */
-  --size-header-height: 4rem;
+  --size-header-height: 3.5rem;
   --size-sidebar-width: 16rem;
   --size-button-height: 2.75rem;
   --size-input-height: 2.5rem;
@@ -84,6 +85,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --background: #090d16;
     --foreground: #f8fafc;
     --color-surface: #111827;
@@ -119,6 +121,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --background: #090d16;
   --foreground: #f8fafc;
   --color-surface: #111827;
@@ -223,6 +226,20 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.spatial-canvas-bg {
+  background-color: var(--color-background);
+  background-image: radial-gradient(
+    ellipse 70% 55% at 50% 0%,
+    var(--color-accent-soft),
+    transparent 75%
+  );
 }
 
 /* Spatial UI: React Flow surface integration */

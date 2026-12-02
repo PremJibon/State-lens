@@ -79,22 +79,22 @@ export default function Shell({
         onMenuToggle={hasSidebar ? openDrawer : undefined}
       />
 
-      <div className="flex flex-1 min-h-0 pt-[var(--size-header-height)]">
+      <div className="flex flex-1 min-h-0">
         {hasSidebar ? (
           <aside
             aria-label="Workspace sidebar"
             className={`hidden md:flex flex-col shrink-0 ${
-              collapsed ? 'w-14' : 'w-80 lg:w-96'
+              collapsed ? 'w-14' : 'w-80 lg:w-[22rem]'
             } bg-[var(--color-surface)] border-r border-[var(--color-border)] shadow-[var(--shadow-sm)] transition-[width] duration-200 ease-in-out motion-reduce:transition-none overflow-hidden`}
           >
             <div
               className={`flex items-center ${
-                collapsed ? 'justify-center px-1.5' : 'justify-between px-4'
-              } py-2.5 border-b border-[var(--color-border)] shrink-0`}
+                collapsed ? 'justify-center px-1.5' : 'justify-between px-3.5'
+              } py-2 border-b border-[var(--color-border)] shrink-0`}
             >
               {!collapsed ? (
                 <span className="text-[var(--font-size-caption)] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  Inspector &amp; Controls
+                  Studio Controls
                 </span>
               ) : null}
               <button
@@ -134,7 +134,7 @@ export default function Shell({
               className={
                 collapsed
                   ? 'hidden'
-                  : 'flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-4'
+                  : 'flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-3'
               }
             >
               {sidebar}

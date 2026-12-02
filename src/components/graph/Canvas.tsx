@@ -327,12 +327,12 @@ function CanvasInner({
     <div
       ref={wrapperRef}
       onDoubleClick={handleWrapperDoubleClick}
-      className="relative w-full h-full min-h-[24rem] flex-1 bg-[var(--color-background)]"
+      className="relative w-full h-full min-h-0 flex-1 spatial-canvas-bg"
     >
       {isEmpty ? (
         <EmptyState
-          title="No states yet."
-          description="Create your first state or load a curated template to start modeling."
+          title="Design & Simulate Finite State Machines"
+          description="Map states and transitions visually, step through execution paths, catch dead-ends, and export to JSON, Mermaid, or XState."
           onSelectExample={onLoadExample}
           action={
             <button
@@ -340,7 +340,7 @@ function CanvasInner({
               onClick={() => onRequestAddState()}
               className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] text-[var(--background)] px-5 h-11 text-[var(--font-size-body-sm)] font-medium shadow-[var(--shadow-sm)] transition-colors cursor-pointer hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-surface-elevated)] focus-visible:ring-[var(--color-accent-primary)]"
             >
-              + Create state
+              + Create First State
             </button>
           }
         />
@@ -349,7 +349,7 @@ function CanvasInner({
           <div
             role="toolbar"
             aria-label="Canvas quick actions"
-            className="absolute top-3 left-3 right-3 sm:right-auto z-10 flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md p-1.5 shadow-[var(--shadow-md)]"
+            className="absolute top-3 left-3 right-3 sm:right-auto z-10 flex flex-wrap items-center gap-1.5 rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md p-1.5 shadow-[var(--shadow-md)]"
           >
             <button
               type="button"
@@ -403,6 +403,14 @@ function CanvasInner({
             </div>
           </div>
 
+          <div className="hidden lg:flex pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-10 items-center gap-2 whitespace-nowrap rounded-[var(--radius-full)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md px-3.5 py-1.5 text-[var(--font-size-caption)] text-[var(--color-text-secondary)] shadow-[var(--shadow-sm)]">
+            <span>Double-click canvas to add</span>
+            <span aria-hidden="true" className="text-[var(--color-border-strong)]">·</span>
+            <span>Drag handles to connect</span>
+            <span aria-hidden="true" className="text-[var(--color-border-strong)]">·</span>
+            <span>Double-click node or edge to rename</span>
+          </div>
+
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -423,7 +431,13 @@ function CanvasInner({
               size={1.25}
               color="var(--color-canvas-grid)"
             />
-            <MiniMap pannable zoomable position="bottom-right" />
+            <MiniMap
+              pannable
+              zoomable
+              position="bottom-right"
+              nodeColor="var(--color-accent-primary)"
+              maskColor="var(--color-surface-glass)"
+            />
           </ReactFlow>
         </>
       )}

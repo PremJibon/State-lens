@@ -46,7 +46,7 @@ export function SimulatorPanel({
     <section
       role="region"
       aria-label="State simulator"
-      className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)] rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-sm)]"
+      className="flex flex-col gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-sm)]"
     >
       <div className="flex items-center justify-between gap-[var(--space-2)]">
         <h2 className="text-[var(--font-size-heading-md)] font-semibold text-[var(--color-text-primary)]">
@@ -59,11 +59,11 @@ export function SimulatorPanel({
         )}
       </div>
 
-      <div aria-live="polite" className="flex flex-col gap-[var(--space-3)]">
+      <div aria-live="polite" className="flex flex-col gap-[var(--space-2)]">
         {noState ? (
           <p
             role="status"
-            className="text-[var(--font-size-body-sm)] text-[var(--color-text-secondary)] rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-3)]"
+            className="text-[var(--font-size-caption)] text-[var(--color-text-secondary)] rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-2)]"
           >
             No simulation active. Set an initial state.
           </p>
@@ -83,6 +83,53 @@ export function SimulatorPanel({
                 />
                 {currentState.label}
               </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-[var(--space-2)]">
+              <button
+                type="button"
+                aria-label="Step simulation"
+                className={`${primaryControlButton} flex-1`}
+                disabled={!canStepNow}
+                onClick={() => onStepNext?.()}
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                >
+                  <polygon points="5 4 15 12 5 20 5 4" />
+                  <line x1="19" y1="5" x2="19" y2="19" />
+                </svg>
+                Step
+              </button>
+              <button
+                type="button"
+                aria-label="Reset simulation to initial state"
+                className={`${secondaryControlButton} flex-1`}
+                disabled={noState}
+                onClick={onReset}
+              >
+                <svg
+                  aria-hidden="true"
+                  className="h-4 w-4 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                >
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                Reset
+              </button>
             </div>
 
             {isAtFinalState ? (
@@ -108,7 +155,7 @@ export function SimulatorPanel({
                   Available transitions
                 </span>
                 {hasTransitions ? (
-                  <div className="flex flex-wrap gap-[var(--space-2)]">
+                  <div className="flex flex-col gap-[var(--space-1)]">
                     {availableTransitions.map((transition) => {
                       const displayLabel = transition.label || 'unnamed';
                       const targetLabel =
@@ -122,10 +169,10 @@ export function SimulatorPanel({
                           disabled={!canTransition}
                           onClick={() => onTriggerTransition(transition.id)}
                         >
-                          <span className="font-medium text-[var(--color-text-primary)]">
+                          <span className="font-medium text-[var(--color-text-primary)] truncate">
                             {displayLabel}
                           </span>
-                          <span className="text-[var(--font-size-caption)] text-[var(--color-text-muted)]">
+                          <span className="text-[var(--font-size-caption)] text-[var(--color-text-muted)] shrink-0">
                             -&gt; {targetLabel}
                           </span>
                         </button>
@@ -143,52 +190,27 @@ export function SimulatorPanel({
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-[var(--space-2)]">
-        <button
-          type="button"
-          aria-label="Step simulation"
-          className={`${primaryControlButton} flex-1`}
-          disabled={!canStepNow}
-          onClick={() => onStepNext?.()}
-        >
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
+      {noState ? (
+        <div className="flex flex-col sm:flex-row gap-[var(--space-2)]">
+          <button
+            type="button"
+            aria-label="Step simulation"
+            className={`${primaryControlButton} flex-1`}
+            disabled
           >
-            <polygon points="5 4 15 12 5 20 5 4" />
-            <line x1="19" y1="5" x2="19" y2="19" />
-          </svg>
-          Step
-        </button>
-        <button
-          type="button"
-          aria-label="Reset simulation to initial state"
-          className={`${secondaryControlButton} flex-1`}
-          disabled={noState}
-          onClick={onReset}
-        >
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
+            Step
+          </button>
+          <button
+            type="button"
+            aria-label="Reset simulation to initial state"
+            className={`${secondaryControlButton} flex-1`}
+            disabled
+            onClick={onReset}
           >
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          Reset
-        </button>
-      </div>
+            Reset
+          </button>
+        </div>
+      ) : null}
 
       {history.length > 0 && (
         <div className="flex flex-col gap-[var(--space-2)] pt-[var(--space-3)] border-t border-solid border-[var(--color-border)]">

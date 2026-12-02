@@ -48,14 +48,17 @@ function getInitialMachine(): StateMachine {
   }
   const defaultSaved = load(DEFAULT_MACHINE_ID);
   if (defaultSaved) return defaultSaved;
-  return createBlankMachine(DEFAULT_MACHINE_ID, 'Untitled Machine');
+  return instantiateExample('auth-flow') ?? createBlankMachine(DEFAULT_MACHINE_ID, 'Untitled Machine');
 }
+
+type SidebarTab = 'studio' | 'export';
 
 export default function Page(): ReactElement {
   const isMounted = useSyncExternalStore(emptySubscribe, getClientMounted, getServerMounted);
 
   const [machine, setMachine] = useState<StateMachine>(getInitialMachine);
   const [simSessionKey, setSimSessionKey] = useState<number>(0);
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('studio');
   const [savedList, setSavedList] = useState<StoredMachineMeta[]>(() =>
     typeof window === 'undefined' ? [] : list(),
   );
@@ -65,7 +68,7 @@ export default function Page(): ReactElement {
   const [stateFormOpen, setStateFormOpen] = useState(false);
   const [transitionFormOpen, setTransitionFormOpen] = useState(false);
   const [examplesOpen, setExamplesOpen] = useState(false);
-  const [validationDrawerOpen, setValidationDrawerOpen] = useState(true);
+  const [validationDrawerOpen, setValidationDrawerOpen] = useState(false);
   const [editingStateId, setEditingStateId] = useState<string | null>(null);
   const [editingTransitionId, setEditingTransitionId] = useState<string | null>(null);
   const [pendingPosition, setPendingPosition] = useState<{ x: number; y: number } | undefined>(
@@ -379,6 +382,7 @@ export default function Page(): ReactElement {
       headerProps={{
         machineName: displayMachine.name,
         onRenameMachine: handleRenameMachine,
+        stateCount: displayMachine.states.length,
         validationIssueCount: validationIssues.length,
         validationErrorCount,
         onOpenValidation: () => setValidationDrawerOpen((prev) => !prev),
@@ -391,31 +395,69 @@ export default function Page(): ReactElement {
       }}
       sidebar={
         isMounted ? (
-          <>
-            <EditorControls
-              machine={machine}
-              selectedId={selectedId}
-              selectedType={selectedType}
-              onAddState={() => handleRequestAddState()}
-              onUpdateState={handleUpdateState}
-              onUpdateTransition={handleUpdateTransition}
-              onEditDetails={handleEditSelectedDetails}
-              onDeleteSelected={handleDeleteSelected}
-              onAutoLayout={handleAutoLayout}
-            />
-            <SimulatorPanel
-              currentState={simulation.currentState ?? null}
-              availableTransitions={simulation.availableTransitions}
-              targetLabelsById={targetLabelsById}
-              history={simulation.history}
-              canTransition={simulation.canTransition}
-              isAtFinalState={simulation.isAtFinalState}
-              onTriggerTransition={simulation.triggerTransition}
-              onStepNext={simulation.stepNext}
-              onReset={simulation.resetSimulation}
-            />
-            <ImportExportPanel machine={machine} onSave={handleImportSave} />
-          </>
+          <div className="flex flex-col gap-3">
+            <div
+              role="tablist"
+              aria-label="Workspace mode"
+              className="grid grid-cols-2 gap-1 rounded-[var(--radius-md)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-1 shadow-[var(--shadow-sm)]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'studio'}
+                onClick={() => setSidebarTab('studio')}
+                className={`min-h-11 rounded-[var(--radius-sm)] px-3 text-[var(--font-size-body-sm)] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-primary)] ${
+                  sidebarTab === 'studio'
+                    ? 'bg-[var(--color-accent-primary)] text-[var(--background)] shadow-[var(--shadow-sm)]'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]'
+                }`}
+              >
+                Studio
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarTab === 'export'}
+                onClick={() => setSidebarTab('export')}
+                className={`min-h-11 rounded-[var(--radius-sm)] px-3 text-[var(--font-size-body-sm)] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-primary)] ${
+                  sidebarTab === 'export'
+                    ? 'bg-[var(--color-accent-primary)] text-[var(--background)] shadow-[var(--shadow-sm)]'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]'
+                }`}
+              >
+                Code &amp; JSON
+              </button>
+            </div>
+
+            {sidebarTab === 'studio' ? (
+              <>
+                <EditorControls
+                  machine={machine}
+                  selectedId={selectedId}
+                  selectedType={selectedType}
+                  onAddState={() => handleRequestAddState()}
+                  onUpdateState={handleUpdateState}
+                  onUpdateTransition={handleUpdateTransition}
+                  onEditDetails={handleEditSelectedDetails}
+                  onDeleteSelected={handleDeleteSelected}
+                  onAutoLayout={handleAutoLayout}
+                />
+                <SimulatorPanel
+                  currentState={simulation.currentState ?? null}
+                  availableTransitions={simulation.availableTransitions}
+                  targetLabelsById={targetLabelsById}
+                  history={simulation.history}
+                  canTransition={simulation.canTransition}
+                  isAtFinalState={simulation.isAtFinalState}
+                  onTriggerTransition={simulation.triggerTransition}
+                  onStepNext={simulation.stepNext}
+                  onReset={simulation.resetSimulation}
+                />
+              </>
+            ) : (
+              <ImportExportPanel machine={machine} onSave={handleImportSave} />
+            )}
+          </div>
         ) : (
           <div
             role="status"

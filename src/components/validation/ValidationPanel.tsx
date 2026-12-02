@@ -36,8 +36,10 @@ function SeverityBadge({ issueType }: { issueType: ValidationIssue['type'] }): R
   return (
     <span
       aria-label={`${severityTitle[severity]}: ${issueTypeTitle[issueType]}`}
-      className={`inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] px-[var(--space-2)] py-[var(--space-1)] text-[var(--font-size-caption)] font-medium text-[var(--background)] flex-shrink-0 ${
-        isError ? 'bg-[var(--color-error)]' : 'bg-[var(--color-warning)]'
+      className={`inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-full)] border border-solid px-[var(--space-2)] py-[var(--space-1)] text-[var(--font-size-caption)] font-semibold flex-shrink-0 ${
+        isError
+          ? 'border-[var(--color-error)] bg-[var(--color-state-final)] text-[var(--color-error)]'
+          : 'border-[var(--color-warning)] bg-[var(--color-surface-elevated)] text-[var(--color-warning)]'
       }`}
     >
       {isError ? (

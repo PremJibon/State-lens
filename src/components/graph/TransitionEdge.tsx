@@ -89,6 +89,29 @@ function computeEdgeGeometry(
     };
   }
 
+  if (targetX < sourceX - 40 && Math.abs(targetY - sourceY) < 90) {
+    const dx = Math.abs(targetX - sourceX);
+    const arcDrop = Math.min(140, Math.max(64, dx * 0.18));
+    const midX = (sourceX + targetX) / 2;
+    const midY = Math.max(sourceY, targetY) + arcDrop;
+    const c1x = sourceX + 60;
+    const c1y = midY;
+    const c2x = targetX - 60;
+    const c2y = midY;
+    const path = `M ${sourceX} ${sourceY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${targetX} ${targetY}`;
+    const labelX = midX;
+    const labelY = 0.125 * sourceY + 0.375 * c1y + 0.375 * c2y + 0.125 * targetY;
+    return {
+      path,
+      labelX,
+      labelY,
+      arrowTipX: targetX,
+      arrowTipY: targetY,
+      tangentX: targetX - c2x,
+      tangentY: targetY - c2y,
+    };
+  }
+
   const [path, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -204,6 +227,7 @@ export function TransitionEdge({
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${geometry.labelX}px, ${geometry.labelY}px)`,
               pointerEvents: 'all',
+              zIndex: 10,
             }}
             className="nodrag nopan"
           >

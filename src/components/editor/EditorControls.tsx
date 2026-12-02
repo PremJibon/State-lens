@@ -128,7 +128,7 @@ export function EditorControls({
     <section
       role="region"
       aria-label="Inspector and editor controls"
-      className="flex flex-col gap-[var(--space-4)] p-[var(--space-4)] rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-sm)]"
+      className="flex flex-col gap-[var(--space-3)] p-[var(--space-3)] rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-sm)]"
     >
       <div className="flex items-center justify-between gap-[var(--space-2)]">
         <h2 className="text-[var(--font-size-heading-md)] font-semibold text-[var(--color-text-primary)]">
@@ -245,8 +245,8 @@ export function EditorControls({
               Auto-Layout
             </button>
           </div>
-          <p className="text-[var(--font-size-caption)] text-[var(--color-text-muted)] leading-relaxed rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-3)]">
-            Click a state or transition to inspect it. Double-click the canvas to add a state, or drag from a node handle to connect.
+          <p className="text-[var(--font-size-caption)] text-[var(--color-text-muted)] leading-snug rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-2)]">
+            Click a node or edge to edit. Drag handles to connect.
           </p>
         </div>
       )}

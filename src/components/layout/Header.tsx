@@ -8,6 +8,7 @@ import type { StoredMachineMeta } from '@/lib/persistence';
 export interface HeaderProps {
   machineName?: string;
   onRenameMachine?: (name: string) => void;
+  stateCount?: number;
   validationIssueCount?: number;
   validationErrorCount?: number;
   onOpenValidation?: () => void;
@@ -71,6 +72,7 @@ function BrandMark(): ReactElement {
 export default function Header({
   machineName,
   onRenameMachine,
+  stateCount = 0,
   validationIssueCount = 0,
   validationErrorCount = 0,
   onOpenValidation,
@@ -162,22 +164,27 @@ export default function Header({
     onSelectMachine !== undefined ||
     onNewMachine !== undefined;
 
+  const isBlankCanvas = stateCount === 0;
   const effectiveIssueCount = Math.max(validationIssueCount, validationErrorCount);
-  const hasErrors = validationErrorCount > 0;
-  const hasIssues = effectiveIssueCount > 0;
+  const hasErrors = !isBlankCanvas && validationErrorCount > 0;
+  const hasIssues = !isBlankCanvas && effectiveIssueCount > 0;
 
-  const validationLabel = hasIssues
-    ? `${effectiveIssueCount} ${effectiveIssueCount === 1 ? 'issue' : 'issues'}`
-    : 'Valid';
-
-  const validationToneClass = hasErrors
-    ? 'border-[var(--color-error)] bg-[var(--color-state-final)] text-[var(--color-error)]'
+  const validationLabel = isBlankCanvas
+    ? 'Empty'
     : hasIssues
-      ? 'border-[var(--color-warning)] bg-[var(--color-surface-elevated)] text-[var(--color-warning)]'
-      : 'border-[var(--color-state-initial-accent)] bg-[var(--color-state-initial)] text-[var(--color-success)]';
+      ? `${effectiveIssueCount} ${effectiveIssueCount === 1 ? 'issue' : 'issues'}`
+      : 'Valid';
+
+  const validationToneClass = isBlankCanvas
+    ? 'border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)]'
+    : hasErrors
+      ? 'border-[var(--color-error)] bg-[var(--color-state-final)] text-[var(--color-error)]'
+      : hasIssues
+        ? 'border-[var(--color-warning)] bg-[var(--color-surface-elevated)] text-[var(--color-warning)]'
+        : 'border-[var(--color-state-initial-accent)] bg-[var(--color-state-initial)] text-[var(--color-success)]';
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 h-[var(--size-header-height)] bg-[var(--color-surface-glass)] backdrop-blur-md border-b border-[var(--color-border)] shadow-[var(--shadow-sm)] flex items-center justify-between gap-2 px-3 sm:px-4">
+    <header className="relative z-40 shrink-0 h-[var(--size-header-height)] bg-[var(--color-surface-glass)] backdrop-blur-md border-b border-[var(--color-border)] shadow-[var(--shadow-sm)] flex items-center justify-between gap-2 px-3 sm:px-4">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {onMenuToggle ? (
           <button
@@ -194,9 +201,14 @@ export default function Header({
 
         <div className="flex items-center gap-2 shrink-0">
           <BrandMark />
-          <h1 className="font-bold text-[var(--font-size-body-lg)] sm:text-[var(--font-size-heading-md)] tracking-tight text-[var(--color-text-primary)] whitespace-nowrap">
-            State Lens
-          </h1>
+          <div className="flex items-baseline gap-2">
+            <h1 className="font-bold text-[var(--font-size-body-lg)] tracking-tight text-[var(--color-text-primary)] whitespace-nowrap">
+              State Lens
+            </h1>
+            <span className="hidden lg:inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[var(--font-size-caption)] font-medium text-[var(--color-text-muted)]">
+              FSM Studio
+            </span>
+          </div>
         </div>
 
         <span
