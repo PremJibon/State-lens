@@ -1,47 +1,32 @@
-# Memory — State Lens Phase 6 Complete
+# Memory — State Lens Phase 7 Complete
 
-Last updated: 2026-12-02T13:15:00Z
+Last updated: 2026-12-02T22:50:00Z
 
 ## What was built
 
-- Phase 0: Next.js 16.4.6 app scaffolded (TypeScript, Tailwind 4.3.3, ESLint, src dir, App Router, import alias @/*). AGENTS.md + 9 context files + PRD created. JSM skills installed. Git repo pushed to main. Build + lint pass.
-- Phase 1: Architecture finalized. React Flow v11.11.4 selected. src/lib/state-machine.ts (types + validation) and src/lib/persistence.ts (localStorage adapter) created. Build + lint pass.
-- Phase 2: Main UI and graph editor complete and verified (build + lint pass, zero errors): Canvas, StateNode, TransitionEdge components; all TS build errors fixed; design tokens defined; security headers; schema validation; accessibility fixes; SEO metadata.
-- Phase 3: State simulation engine complete and verified (build + lint pass, zero errors): useSimulation hook, SimulatorPanel component, Canvas/page integration for current-state highlighting and Reset Simulation.
-- Phase 4: Validation and import/export complete and verified (build + lint pass, zero errors): ValidationPanel, ImportExportPanel, page.tsx integration.
-- Phase 5: Testing and responsive optimization complete and verified (build + lint + tests pass, JSM review zero issues): Jest + React Testing Library (32 tests, 4 suites), responsive design (44px touch targets), accessibility audit (focus rings, ARIA, theme toggle).
-- Phase 6: Final review and deployment readiness complete and verified:
-  - JSM review Layer 1 Plan Alignment: PASS — all FR-01 through FR-20 implemented per PRD
-  - JSM review Layer 2 System Integrity: PASS — architecture boundaries, design tokens, code standards all respected
-  - JSM review Layer 3 Production Readiness: PASS — all Critical/Important issues fixed:
-    - Critical: Duplicate keydown listener removed from Canvas.tsx (undo/redo now only in useUndoRedo.ts)
-    - Important: Theme toggle now functional — added [data-theme="dark"] CSS variable overrides in globals.css
-  - Security audit: No Critical/High findings. 6 minor findings (CSP unsafe-inline for Tailwind, plaintext localStorage, devDependency versions, missing Permissions-Policy, unbounded label length, console error logging)
-  - Build: 0 errors, Lint: 0 errors/warnings, Tests: 32/32 pass
+- **Spatial UI + Precision Minimalism + Bento Grid Refinement (Phase 7):**
+  - `src/app/layout.tsx` & `src/app/globals.css`: Imported `reactflow/dist/style.css` before Tailwind, excluded `context/` and `.agents/` from Tailwind scanning (0 CSS warnings), upgraded light/dark Spatial UI design tokens (`--color-surface-elevated`, `--color-surface-glass`, `--color-state-*-accent`, `--shadow-glow`, React Flow overrides), and documented tokens in `context/ui-tokens.md`.
+  - `eslint.config.mjs`, `next.config.ts`, `src/lib/persistence.ts`: Ignored `.agents/**` and `.kilo/**` in ESLint, hardened CSP (`frame-ancestors 'none'`, `form-action 'self'`, `font-src 'self'`) and added `Permissions-Policy`, added label/ID length bounds (`MAX_ID_LENGTH`, `MAX_LABEL_LENGTH`), and gated production storage error logs.
+  - Pure domain modules: `src/lib/examples.ts` (4 curated presets), `src/lib/auto-layout.ts` (`autoLayoutMachine`, `findNextNodePosition`), `src/lib/exporters.ts` (`exportToMermaid`, `exportToXState`).
+  - Shell & Header: `Shell.tsx` (flexbox Spatial layout, collapsible desktop sidebar, mobile drawer, diagnostics footer drawer), `Header.tsx` (inline machine rename, multi-machine switcher, Examples trigger, Validation pill), `ThemeToggle.tsx` (`useSyncExternalStore` hydration-safe theme sync), `ExamplesModal.tsx`.
+  - Graph & Inspector: `Canvas.tsx` (`ReactFlowProvider`, unified selection sync, floating Spatial HUD, double-click pane add, self-loops, prompt-on-connect, `focusTarget` panning), `StateNode.tsx` (high-contrast card, Initial/Final/Active pills, inline rename), `TransitionEdge.tsx` (bezier/self-loop/bidirectional curves, 18px hit area, active pulse, pill label), `EditorControls.tsx` (live state/transition inspector), `StateForm.tsx` (collapsed advanced X/Y), `TransitionForm.tsx`, `EmptyState.tsx` (quick-start presets).
+  - Simulator, Validation & Export: `useSimulation.ts` (reactive machine/initial-state sync, `stepNext`, `history`, `lastTransitionId`), `SimulatorPanel.tsx` (transition chips, Step/Reset, execution history), `ValidationPanel.tsx` (clickable diagnostics), `ImportExportPanel.tsx` (JSON / Mermaid / XState tabs).
+  - Documentation & Tests: Updated `context/ui-registry.md`, `context/progress-tracker.md`, `memory.md`; added `src/lib/__tests__/phase7-utils.test.ts` and expanded component/hook tests (5 suites, 43/43 tests passing).
 
-## Files modified in Phase 6 fixes
-- src/app/page.tsx — load(MACHINE_ID) on refresh, wired all EditorControls props (onAddState, onDeleteSelected, onToggleInitial, onToggleFinal), StateForm/TransitionForm dialogs, onSetInitialState/onSetFinalState, removed selectedType/duplicate save
-- src/app/layout.tsx — added metadataBase for production OG images
-- src/components/graph/Canvas.tsx — removed duplicate save, removed duplicate keydown listener, added selectedId/selectedType/onDeleteSelected/isInitialMode/isFinalMode/onSetInitialState/onSetFinalState props, removed unused imports
-- src/components/editor/EditorControls.tsx — restored selectedType prop
-- src/components/validation/ValidationPanel.tsx — added empty success state ("No validation issues found.")
-- src/app/globals.css — added [data-theme="dark"] CSS variable overrides
-- context/prd.md — created PRD document (v1.0)
+## Decisions made
 
-## Skills installed (project-local `.agents/skills/`)
-- jsm/: architect, imprint, review, recover, remember
-- external/: SecuritySkills (45 skills), open-seo, ui-ux-pro-max-skill
+- Visual direction: Spatial UI canvas (`z-0` dot grid) paired with Bento Grid modular inspector/simulator/diagnostic cards and Precision Minimalist typography/hairline borders.
+- Unified selection state in `src/app/page.tsx` using `useSyncExternalStore` hydration boundary so `localStorage` loads cleanly with zero SSR mismatch.
 
 ## Current state
-- Phase 6 complete and verified (build + lint + tests pass, JSM review zero Critical/High issues, security audit no Critical/High findings)
-- **Ready to deploy to Vercel**
+
+- Phase 7 complete and verified: `npm test` (43/43), `npm run lint` (0 errors), `npm run build` (0 errors, 0 CSS warnings), zero hardcoded hex/raw Tailwind colors in `src/`.
+- Ready for git commit and `git push origin main` to update Vercel.
 
 ## Next session starts with
-Deploy to Vercel:
-- `npm run build` (verified passing)
-- Connect GitHub repo to Vercel
-- Configure build command: `npm run build`, install command: `npm install`
-- Set NEXT_PUBLIC_SITE_URL environment variable
+
+Verify live Vercel deployment and test interactive flows in browser.
 
 ## Open questions
+
 - None

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ValidationIssue } from '@/lib/state-machine';
 import { ValidationPanel } from '../ValidationPanel';
 
@@ -71,5 +71,18 @@ describe('ValidationPanel', () => {
     expect(unreachableBadge.getAttribute('aria-label')).toBe('Warning: Unreachable state');
     const deadEndBadge = screen.getByText('Dead end state');
     expect(deadEndBadge.getAttribute('aria-label')).toBe('Warning: Dead end state');
+  });
+
+  test('calls onSelectIssue when an issue button is clicked', () => {
+    const issue = buildIssue({
+      type: 'unreachable-state',
+      message: 'State "Orphan" is unreachable from the initial state.',
+      referenceId: 'orphan',
+    });
+    const onSelectIssue = jest.fn();
+    render(<ValidationPanel issues={[issue]} onSelectIssue={onSelectIssue} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Inspect Unreachable state/i }));
+    expect(onSelectIssue).toHaveBeenCalledWith(issue);
   });
 });

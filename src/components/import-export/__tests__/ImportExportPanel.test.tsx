@@ -140,4 +140,18 @@ describe('ImportExportPanel', () => {
 
     clickSpy.mockRestore();
   });
+
+  test('switches between Mermaid and XState export tabs', () => {
+    const machine = buildMachine({
+      states: [{ id: 'idle', label: 'Idle', x: 0, y: 0, isInitial: true, isFinal: false }],
+      initialStateId: 'idle',
+    });
+    render(<ImportExportPanel machine={machine} onSave={jest.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Mermaid' }));
+    expect(screen.getByLabelText('Mermaid export preview').textContent).toContain('stateDiagram-v2');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'XState' }));
+    expect(screen.getByLabelText('XState export preview').textContent).toContain('createMachine');
+  });
 });

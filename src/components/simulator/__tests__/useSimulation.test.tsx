@@ -25,9 +25,13 @@ function SimulationHarness({ machine }: { machine: StateMachine }) {
   const {
     currentStateId,
     canTransition,
+    canStep,
+    history,
+    lastTransitionId,
     isAtFinalState,
     availableTransitions,
     triggerTransition,
+    stepNext,
     resetSimulation,
   } = useSimulation(machine);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,6 +45,9 @@ function SimulationHarness({ machine }: { machine: StateMachine }) {
     <div>
       <span data-testid="current-state">{currentStateId ?? 'null'}</span>
       <span data-testid="can-transition">{String(canTransition)}</span>
+      <span data-testid="can-step">{String(canStep)}</span>
+      <span data-testid="history-count">{String(history.length)}</span>
+      <span data-testid="last-transition">{lastTransitionId ?? 'null'}</span>
       <span data-testid="is-final">{String(isAtFinalState)}</span>
       <span data-testid="available-count">{String(availableTransitions.length)}</span>
       {availableTransitions.map((transition) => (
@@ -61,6 +68,9 @@ function SimulationHarness({ machine }: { machine: StateMachine }) {
       />
       <button data-testid="trigger-manual" onClick={handleManualTrigger}>
         Trigger Manual
+      </button>
+      <button data-testid="step-next" onClick={stepNext}>
+        Step
       </button>
       <button data-testid="reset" onClick={resetSimulation}>
         Reset
@@ -130,5 +140,30 @@ describe('useSimulation', () => {
     expect(screen.getByTestId('is-final').textContent).toBe('false');
     fireEvent.click(screen.getByTestId('trigger-t2'));
     expect(screen.getByTestId('is-final').textContent).toBe('true');
+  });
+
+  test('stepNext advances along outgoing transition and records history', () => {
+    render(<SimulationHarness machine={buildMachine()} />);
+    expect(screen.getByTestId('can-step').textContent).toBe('true');
+    fireEvent.click(screen.getByTestId('step-next'));
+    expect(screen.getByTestId('current-state').textContent).toBe('b');
+    expect(screen.getByTestId('history-count').textContent).toBe('1');
+    expect(screen.getByTestId('last-transition').textContent).toBe('t1');
+  });
+
+  test('syncs currentStateId when machine switches or initial state is set', () => {
+    const emptyMachine: StateMachine = {
+      ...buildMachine(),
+      id: 'machine-2',
+      initialStateId: null,
+    };
+    const { rerender } = render(<SimulationHarness machine={emptyMachine} />);
+    expect(screen.getByTestId('current-state').textContent).toBe('null');
+
+    rerender(<SimulationHarness machine={{ ...emptyMachine, initialStateId: 'b' }} />);
+    expect(screen.getByTestId('current-state').textContent).toBe('b');
+
+    rerender(<SimulationHarness machine={buildMachine()} />);
+    expect(screen.getByTestId('current-state').textContent).toBe('a');
   });
 });

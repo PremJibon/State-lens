@@ -1,233 +1,441 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type {
   Connection,
   Edge,
   EdgeTypes,
   Node,
-  NodeProps,
   NodeTypes,
   OnConnect,
   OnNodesChange,
 } from 'reactflow';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   MiniMap,
   ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
 } from 'reactflow';
 import EmptyState from '@/components/empty-state/EmptyState';
-import { StateNode } from '@/components/graph/StateNode';
-import { TransitionEdge } from '@/components/graph/TransitionEdge';
-import { useSelection } from '@/components/editor/useSelection';
+import { StateNode, type StateNodeData } from '@/components/graph/StateNode';
+import { TransitionEdge, type TransitionEdgeData } from '@/components/graph/TransitionEdge';
 import { useUndoRedo } from '@/components/editor/useUndoRedo';
-import {
-  State,
-  StateMachine,
-  Transition,
-  createState,
-  getStateById,
-} from '@/lib/state-machine';
+import type { SelectionKind } from '@/components/editor/useSelection';
+import type { State, StateMachine, Transition } from '@/lib/state-machine';
+import { getStateById } from '@/lib/state-machine';
 
 const NODE_TYPE = 'stateNode';
 const EDGE_TYPE = 'transitionEdge';
 
-interface NodeData {
-  label: string;
-  isInitial: boolean;
-  isFinal: boolean;
-  isCurrent: boolean;
+type MachineUpdater = (prev: StateMachine) => StateMachine;
+
+export interface CanvasProps {
+  machine: StateMachine;
+  onMachineChange: (machine: StateMachine | MachineUpdater) => void;
+  currentStateId: string | null;
+  lastTransitionId?: string | null;
+  selectedId: string | null;
+  selectedType: SelectionKind | null;
+  onSelect: (id: string | null, type: SelectionKind | null) => void;
+  onRequestAddState: (position?: { x: number; y: number }) => void;
+  onRequestEditState?: (stateId: string) => void;
+  onRequestEditTransition: (transitionId: string) => void;
+  onLoadExample?: (presetId: string) => void;
+  onAutoLayout?: () => void;
+  issueMap?: Record<string, 'error' | 'warning'>;
+  focusTarget?: { id: string; nonce: number } | null;
 }
 
-interface EdgeData {
-  label: string;
-}
+const hudButtonBase =
+  'inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-elevated)] min-h-11 px-3 text-[var(--font-size-body-sm)] font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-sm)] transition-colors motion-reduce:transition-none cursor-pointer hover:border-[var(--color-accent-primary)] hover:bg-[var(--color-accent-soft)] disabled:opacity-45 disabled:pointer-events-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-surface-elevated)] focus-visible:ring-[var(--color-accent-primary)]';
 
-function stateToNode(state: State, currentStateId: string | null): Node<NodeData> {
+function stateToNode(
+  state: State,
+  currentStateId: string | null,
+  selectedId: string | null,
+  issueSeverity: 'error' | 'warning' | undefined,
+  onRename: (id: string, label: string) => void,
+  onSelectNode: (id: string) => void,
+): Node<StateNodeData> {
   return {
     id: state.id,
     type: NODE_TYPE,
     position: { x: state.x, y: state.y },
+    selected: state.id === selectedId,
     data: {
       label: state.label,
       isInitial: state.isInitial,
       isFinal: state.isFinal,
       isCurrent: state.id === currentStateId,
+      hasIssue: issueSeverity !== undefined,
+      issueSeverity,
+      onRename,
+      onSelect: onSelectNode,
     },
   };
 }
 
-function transitionToEdge(transition: Transition): Edge<EdgeData> {
+function transitionToEdge(
+  transition: Transition,
+  selectedId: string | null,
+  lastTransitionId: string | null,
+  isBidirectional: boolean,
+  hasIssue: boolean,
+  onStartEdit: (id: string) => void,
+): Edge<TransitionEdgeData> {
   return {
     id: transition.id,
     source: transition.sourceId,
     target: transition.targetId,
     label: transition.label,
-    data: { label: transition.label },
+    selected: transition.id === selectedId,
     type: EDGE_TYPE,
+    data: {
+      label: transition.label,
+      isActive: transition.id === lastTransitionId,
+      isBidirectional,
+      hasIssue,
+      onStartEdit,
+    },
   };
 }
 
-type MachineUpdater = (prev: StateMachine) => StateMachine;
-
-interface CanvasProps {
-  machine: StateMachine;
-  onMachineChange: (machine: StateMachine | MachineUpdater) => void;
-  currentStateId: string | null;
-  isInitialMode?: boolean;
-  isFinalMode?: boolean;
-  onSetInitialState?: (stateId: string) => void;
-  onSetFinalState?: (stateId: string) => void;
-}
-
-export function Canvas({
+function CanvasInner({
   machine,
   onMachineChange,
   currentStateId,
-  isInitialMode = false,
-  isFinalMode = false,
-  onSetInitialState,
-  onSetFinalState,
+  lastTransitionId = null,
+  selectedId,
+  onSelect,
+  onRequestAddState,
+  onRequestEditTransition,
+  onLoadExample,
+  onAutoLayout,
+  issueMap,
+  focusTarget,
 }: CanvasProps): ReactElement {
-  const { select, clear } = useSelection();
-  useUndoRedo({
+  const { fitView, setCenter, screenToFlowPosition } = useReactFlow();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const lastHandledFocusNonceRef = useRef<number | null>(null);
+  const machineRef = useRef<StateMachine>(machine);
+  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+
+  useEffect(() => {
+    machineRef.current = machine;
+  }, [machine]);
+
+  const { canUndo, canRedo, undo, redo } = useUndoRedo({
     machine,
     onChange: onMachineChange,
   });
 
-  const onAddState = useCallback(() => {
-    const id = `s-${Date.now()}`;
-    const state = createState(id, 'New State', 120, 120);
-    onMachineChange((current) => ({
-      ...current,
-      states: [...current.states, state],
-      updatedAt: Date.now(),
-    }));
-  }, [onMachineChange]);
+  useEffect(() => {
+    if (!focusTarget || lastHandledFocusNonceRef.current === focusTarget.nonce) return;
+    lastHandledFocusNonceRef.current = focusTarget.nonce;
 
-  const onNodesChange: OnNodesChange = useCallback((changes) => {
-    onMachineChange((current) => {
-      let next = current;
+    const latestMachine = machineRef.current;
+    const state = getStateById(latestMachine, focusTarget.id);
+    if (state) {
+      setCenter(state.x + 112, state.y + 32, { zoom: 1.05, duration: 300 });
+      return;
+    }
+    const transition = latestMachine.transitions.find((item) => item.id === focusTarget.id);
+    if (transition) {
+      const source = getStateById(latestMachine, transition.sourceId);
+      const target = getStateById(latestMachine, transition.targetId);
+      if (source && target) {
+        setCenter((source.x + target.x) / 2 + 112, (source.y + target.y) / 2 + 32, {
+          zoom: 1,
+          duration: 300,
+        });
+      }
+    }
+  }, [focusTarget, setCenter]);
+
+  const handleRenameNode = useCallback(
+    (stateId: string, nextLabel: string): void => {
+      onMachineChange((current) => ({
+        ...current,
+        states: current.states.map((state) =>
+          state.id === stateId ? { ...state, label: nextLabel } : state,
+        ),
+        updatedAt: Date.now(),
+      }));
+    },
+    [onMachineChange],
+  );
+
+  const handleSelectNodeById = useCallback(
+    (nodeId: string): void => {
+      onSelect(nodeId, 'node');
+    },
+    [onSelect],
+  );
+
+  const onNodesChange: OnNodesChange = useCallback(
+    (changes) => {
+      const activeDragUpdates: Record<string, { x: number; y: number }> = {};
+      const endedDragIds = new Set<string>();
+      const committedPositions = new Map<string, { x: number; y: number }>();
+
       for (const change of changes) {
-        if (change.type !== 'position') continue;
-        const position = change.position;
-        if (!position) continue;
-        const state = getStateById(next, change.id);
-        if (state) {
-          next = {
-            ...next,
-            states: next.states.map((item) =>
-              item.id === change.id ? { ...item, x: position.x, y: position.y } : item
-            ),
-            updatedAt: Date.now(),
-          };
+        if (change.type !== 'position' || !change.position) continue;
+        if (change.dragging) {
+          activeDragUpdates[change.id] = change.position;
+        } else {
+          endedDragIds.add(change.id);
+          committedPositions.set(change.id, change.position);
         }
       }
-      return next;
-    });
-  }, [onMachineChange]);
 
-  const onConnect: OnConnect = useCallback((connection: Connection) => {
-    const { source, target } = connection;
-    if (!source || !target || source === target) return;
-    const id = `t-${Date.now()}`;
-    const transition: Transition = {
-      id,
-      sourceId: source,
-      targetId: target,
-      label: '',
-    };
-    onMachineChange((current) => ({
-      ...current,
-      transitions: [...current.transitions, transition],
-      updatedAt: Date.now(),
-    }));
-  }, [onMachineChange]);
+      if (Object.keys(activeDragUpdates).length > 0 || endedDragIds.size > 0) {
+        setDragPositions((prev) => {
+          const next = { ...prev, ...activeDragUpdates };
+          for (const endedId of endedDragIds) {
+            delete next[endedId];
+          }
+          return next;
+        });
+      }
+
+      if (committedPositions.size === 0) return;
+
+      onMachineChange((current) => ({
+        ...current,
+        states: current.states.map((state) => {
+          const nextPos = committedPositions.get(state.id);
+          return nextPos ? { ...state, x: nextPos.x, y: nextPos.y } : state;
+        }),
+        updatedAt: Date.now(),
+      }));
+    },
+    [onMachineChange],
+  );
+
+  const onConnect: OnConnect = useCallback(
+    (connection: Connection) => {
+      const { source, target } = connection;
+      if (!source || !target) return;
+      const id = `t-${Date.now()}`;
+      const transition: Transition = {
+        id,
+        sourceId: source,
+        targetId: target,
+        label: '',
+      };
+      onMachineChange((current) => ({
+        ...current,
+        transitions: [...current.transitions, transition],
+        updatedAt: Date.now(),
+      }));
+      onSelect(id, 'edge');
+      onRequestEditTransition(id);
+    },
+    [onMachineChange, onRequestEditTransition, onSelect],
+  );
 
   const onNodeClick = useCallback(
-    (_event: MouseEvent, node: Node<NodeData>) => {
-      if (isInitialMode) {
-        onSetInitialState?.(node.id);
-        return;
-      }
-      if (isFinalMode) {
-        onSetFinalState?.(node.id);
-        return;
-      }
-      select(node.id, 'node');
+    (_event: MouseEvent, node: Node<StateNodeData>) => {
+      onSelect(node.id, 'node');
     },
-    [select, isInitialMode, isFinalMode, onSetInitialState, onSetFinalState],
+    [onSelect],
   );
 
   const onEdgeClick = useCallback(
-    (_event: MouseEvent, edge: Edge<EdgeData>) => {
-      select(edge.id, 'edge');
+    (_event: MouseEvent, edge: Edge<TransitionEdgeData>) => {
+      onSelect(edge.id, 'edge');
     },
-    [select],
+    [onSelect],
   );
 
   const onPaneClick = useCallback(() => {
-    clear();
-  }, [clear]);
+    onSelect(null, null);
+  }, [onSelect]);
 
-  const nodes = useMemo<Node[]>(
-    () => machine.states.map((state) => stateToNode(state, currentStateId)),
-    [machine.states, currentStateId],
+  const handleWrapperDoubleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>): void => {
+      const target = event.target as HTMLElement | null;
+      if (!target || !target.classList.contains('react-flow__pane')) {
+        return;
+      }
+      const position = screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      });
+      onRequestAddState({
+        x: Math.max(0, Math.round(position.x)),
+        y: Math.max(0, Math.round(position.y)),
+      });
+    },
+    [onRequestAddState, screenToFlowPosition],
   );
 
-  const edges = useMemo<Edge[]>(
-    () => machine.transitions.map(transitionToEdge),
-    [machine.transitions],
+  const nodes = useMemo<Node<StateNodeData>[]>(
+    () =>
+      machine.states.map((state) => {
+        const dragPos = dragPositions[state.id];
+        const positionedState = dragPos ? { ...state, x: dragPos.x, y: dragPos.y } : state;
+        return stateToNode(
+          positionedState,
+          currentStateId,
+          selectedId,
+          issueMap?.[state.id],
+          handleRenameNode,
+          handleSelectNodeById,
+        );
+      }),
+    [
+      currentStateId,
+      dragPositions,
+      handleRenameNode,
+      handleSelectNodeById,
+      issueMap,
+      machine.states,
+      selectedId,
+    ],
   );
 
-  const nodeTypes: NodeTypes = useMemo(
-    () => ({
-      [NODE_TYPE]: (props: NodeProps<NodeData>) => (
-        <StateNode {...props} onSelect={(nodeId) => select(nodeId, 'node')} />
-      ),
-    }),
-    [select],
-  );
+  const edges = useMemo<Edge<TransitionEdgeData>[]>(() => {
+    const pairCounts = new Set(
+      machine.transitions.map((item) => `${item.sourceId}->${item.targetId}`),
+    );
+    return machine.transitions.map((transition) => {
+      const isBidirectional =
+        transition.sourceId !== transition.targetId &&
+        pairCounts.has(`${transition.targetId}->${transition.sourceId}`);
+      return transitionToEdge(
+        transition,
+        selectedId,
+        lastTransitionId,
+        isBidirectional,
+        issueMap?.[transition.id] !== undefined,
+        onRequestEditTransition,
+      );
+    });
+  }, [issueMap, lastTransitionId, machine.transitions, onRequestEditTransition, selectedId]);
+
+  const nodeTypes: NodeTypes = useMemo(() => ({ [NODE_TYPE]: StateNode }), []);
   const edgeTypes: EdgeTypes = useMemo(() => ({ [EDGE_TYPE]: TransitionEdge }), []);
 
   const isEmpty = machine.states.length === 0;
 
   return (
-    <div className="relative w-full h-full min-h-[20rem] bg-[var(--color-background)]">
+    <div
+      ref={wrapperRef}
+      onDoubleClick={handleWrapperDoubleClick}
+      className="relative w-full h-full min-h-[24rem] flex-1 bg-[var(--color-background)]"
+    >
       {isEmpty ? (
         <EmptyState
           title="No states yet."
-          description="Create your first state to begin designing your state machine."
+          description="Create your first state or load a curated template to start modeling."
+          onSelectExample={onLoadExample}
           action={
             <button
               type="button"
-              onClick={onAddState}
-              className="inline-flex items-center justify-center rounded-[var(--radius-md)] border border-solid border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] px-4 py-2 h-[var(--size-button-height)] text-[var(--font-size-body-sm)] font-medium transition-colors cursor-pointer hover:bg-[var(--color-accent-primary)] hover:text-[var(--color-background)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-background)] focus-visible:ring-[var(--color-accent-primary)]"
+              onClick={() => onRequestAddState()}
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] text-[var(--background)] px-5 h-11 text-[var(--font-size-body-sm)] font-medium shadow-[var(--shadow-sm)] transition-colors cursor-pointer hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-surface-elevated)] focus-visible:ring-[var(--color-accent-primary)]"
             >
-              Create state
+              + Create state
             </button>
           }
         />
       ) : (
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={onNodesChange}
-          onConnect={onConnect}
-          onNodeClick={onNodeClick}
-          onEdgeClick={onEdgeClick}
-          onPaneClick={onPaneClick}
-          fitView={true}
-        >
-          <Controls />
-          <Background />
-          <MiniMap />
-        </ReactFlow>
+        <>
+          <div
+            role="toolbar"
+            aria-label="Canvas quick actions"
+            className="absolute top-3 left-3 right-3 sm:right-auto z-10 flex flex-wrap items-center gap-2 rounded-[var(--radius-lg)] border border-solid border-[var(--color-border)] bg-[var(--color-surface-glass)] backdrop-blur-md p-1.5 shadow-[var(--shadow-md)]"
+          >
+            <button
+              type="button"
+              onClick={() => onRequestAddState()}
+              className="inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] text-[var(--background)] min-h-11 px-3.5 text-[var(--font-size-body-sm)] font-medium transition-colors cursor-pointer hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ring-offset-[var(--color-surface-elevated)] focus-visible:ring-[var(--color-accent-primary)]"
+            >
+              + Add State
+            </button>
+
+            {onAutoLayout ? (
+              <button
+                type="button"
+                onClick={onAutoLayout}
+                aria-label="Auto layout states"
+                className={hudButtonBase}
+              >
+                Auto-Layout
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => fitView({ padding: 0.2, duration: 250 })}
+              aria-label="Fit graph to view"
+              className={hudButtonBase}
+            >
+              Fit View
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={undo}
+                disabled={!canUndo}
+                aria-label="Undo last change"
+                title="Undo (Ctrl+Z)"
+                className={hudButtonBase}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                onClick={redo}
+                disabled={!canRedo}
+                aria-label="Redo last change"
+                title="Redo (Ctrl+Y)"
+                className={hudButtonBase}
+              >
+                Redo
+              </button>
+            </div>
+          </div>
+
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
+            onConnect={onConnect}
+            onNodeClick={onNodeClick}
+            onEdgeClick={onEdgeClick}
+            onPaneClick={onPaneClick}
+            fitView
+            fitViewOptions={{ padding: 0.2 }}
+          >
+            <Controls position="bottom-left" />
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={20}
+              size={1.25}
+              color="var(--color-canvas-grid)"
+            />
+            <MiniMap pannable zoomable position="bottom-right" />
+          </ReactFlow>
+        </>
       )}
     </div>
+  );
+}
+
+/** Spatial React Flow workspace for designing and inspecting finite state machines. */
+export function Canvas(props: CanvasProps): ReactElement {
+  return (
+    <ReactFlowProvider>
+      <CanvasInner {...props} />
+    </ReactFlowProvider>
   );
 }
